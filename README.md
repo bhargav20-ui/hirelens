@@ -13,7 +13,20 @@ python -m unittest
 python -m uvicorn app.main:app --reload
 ```
 
-Open [the workspace](http://127.0.0.1:8000/workspace) and select **Try an example**. The sample matches four of five skills (80%) and highlights Docker. Explore POST /analyze in [API docs](http://127.0.0.1:8000/docs).
+Open [the workspace](http://127.0.0.1:8000/workspace) and select **Try an example**. The service also exposes a health endpoint at `/health`. The sample matches four of five skills (80%) and highlights Docker. Explore POST /analyze in [API docs](http://127.0.0.1:8000/docs).
+
+## Deployment
+
+A Render Blueprint is included in `render.yaml`. It deploys the FastAPI backend and serves the workspace from the same service.
+
+For a manual Render Web Service:
+
+- Runtime: Python
+- Build command: `pip install -r backend/requirements.txt`
+- Start command: `uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT`
+- Health check: `/health`
+
+No API key, database, or external model provider is required. The demo is stateless and does not persist submitted résumé or job-description text.
 
 ## Interpretation
 
