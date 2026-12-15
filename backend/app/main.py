@@ -1,12 +1,16 @@
+import re
+from pathlib import Path
+from fastapi.responses import FileResponse
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 app = FastAPI(title="HireLens API")
 
 
 class AnalyzeRequest(BaseModel):
-    job_description: str
-    resume: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+    job_description: str = Field(min_length=1, max_length=50000)
+    resume: str = Field(min_length=1, max_length=50000)
 
 
 # Skills that HireLens can currently recognize.
@@ -39,19 +43,32 @@ KNOWN_SKILLS = [
 ]
 
 
+ALIASES = {
+    "javascript": ["js"], "typescript": ["ts"], "node.js": ["nodejs", "node js"],
+    "react": ["react.js", "reactjs"], "postgresql": ["postgres"],
+    "rest api": ["rest apis", "restful api", "restful apis"],
+    "kubernetes": ["k8s"], "aws": ["amazon web services"],
+    "machine learning": ["ml"], "tensorflow": ["tensor flow"],
+}
+
+
+def skill_pattern(skill):
+    names = [skill, *ALIASES.get(skill, [])]
+    terms = "|".join(re.escape(name).replace(r"\ ", r"[\s-]+") for name in names)
+    suffix = r"(?:11|14|17|20|23|26)?" if skill == "c++" else ""
+    return re.compile(r"(?<!\w)(?:" + terms + ")" + suffix + r"(?!\w)", re.I)
+
+
+PATTERNS = {skill: skill_pattern(skill) for skill in KNOWN_SKILLS}
+
+
 def extract_skills(text: str) -> list[str]:
-    """
-    Find known skills mentioned in a piece of text.
-    """
-    text = text.lower()
+    return [skill for skill, pattern in PATTERNS.items() if pattern.search(text)]
 
-    found_skills = []
 
-    for skill in KNOWN_SKILLS:
-        if skill in text:
-            found_skills.append(skill)
-
-    return found_skills
+@app.get("/workspace", include_in_schema=False)
+def workspace():
+    return FileResponse(Path(__file__).with_name("workspace.html"))
 
 
 @app.get("/")
@@ -93,6 +110,8 @@ def analyze(request: AnalyzeRequest):
 
     return {
         "match_score": match_score,
+        "scorable": bool(jd_skills),
+        "additional_skills": [s for s in resume_skills if s not in jd_skills],
         "required_skills": jd_skills,
         "matched_skills": matched_skills,
         "missing_skills": missing_skills,
