@@ -1,6 +1,7 @@
 import re
 from pathlib import Path
 from fastapi.responses import FileResponse
+from fastapi import Request
 from fastapi import FastAPI
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -40,10 +41,13 @@ KNOWN_SKILLS = [
     "langgraph",
     "aws",
     "azure",
+    "mysql", "sqlite", "redis", "flask", "spring boot", "linux",
+    "html", "css", "pandas", "numpy", "scikit-learn", "graphql", "ci/cd",
 ]
 
 
 ALIASES = {
+    "scikit-learn": ["sklearn", "scikit learn"], "ci/cd": ["ci cd", "cicd"],
     "javascript": ["js"], "typescript": ["ts"], "node.js": ["nodejs", "node js"],
     "react": ["react.js", "reactjs"], "postgresql": ["postgres"],
     "rest api": ["rest apis", "restful api", "restful apis"],
@@ -72,7 +76,9 @@ def workspace():
 
 
 @app.get("/")
-def root():
+def root(request: Request = None):
+    if request and "text/html" in request.headers.get("accept", ""):
+        return workspace()
     return {"message": "HireLens API is running"}
 
 
