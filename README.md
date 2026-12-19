@@ -33,3 +33,9 @@ No API key, database, or external model provider is required. The demo is statel
 The percentage is the fraction of distinct recognized job skills also mentioned in the résumé. If none are recognized, the API keeps the numeric score at zero for compatibility and returns `scorable=false`. The page shows an unavailable score.
 
 Matching ignores seniority, negation and required versus preferred wording. Abbreviations can be ambiguous. Review results manually. The app processes text on the server without saving it to a database or sending it to a model provider. Use a trusted server and remove personal identifiers.
+
+## Agensi agent skill
+
+A separate, self-contained Agensi-compatible HireLens skill is maintained under `agensi/`. It adds agent instructions for live job discovery through tools attached to an Agensi listing and local résumé-to-job matching. It does not replace the existing FastAPI application.
+
+See `agensi/README.md` for packaging and testing instructions. The skill is not uploaded or published to Agensi by this repository change.
